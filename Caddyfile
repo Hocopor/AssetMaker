@@ -1,0 +1,18 @@
+game-ass.mak-o.ru {
+    reverse_proxy localhost:3000
+    
+    # Enable Gzip compression to load game assets faster
+    encode gzip zstd
+    
+    # Custom headers for secure iframe policies
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy strict-origin-when-cross-origin
+    }
+
+    # Logging config (optional)
+    log {
+        output file /var/log/caddy/game_ass_access.log
+    }
+}

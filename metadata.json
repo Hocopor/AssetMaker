@@ -1,0 +1,6 @@
+{
+  "name": "Intelion Cloud Game Asset Manager",
+  "description": "Powerful local neural model control hub and game asset workspace for running open-source AI models on Tesla A10 GPU cloud nodes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
