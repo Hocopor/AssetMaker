@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ModelDetail, GameProject, GameAsset } from '../types';
 import { Command, Sparkles, FolderPlus, Download, RotateCw, CheckCircle2, ChevronRight, Upload, Play, Pause, RefreshCw, Layers, AlertTriangle } from 'lucide-react';
+import { Wireframe3DViewer, AudioGeneratorPreview, VFXParticlePreview, BoneMotionPreview, VectorRenderingView } from './AssetPreviews';
 
 interface ModelRunnerProps {
   token: string | null;
@@ -743,145 +744,36 @@ export default function ModelRunner({ token, runningModels, projects, initialSel
               
               {/* Mesh 3D spinning skeleton wireframe */}
               {activeModel?.type === 'mesh3d' && (
-                <div className="w-full max-w-[280px] h-[180px] bg-slate-900/60 border border-slate-800/75 rounded-lg flex items-center justify-center relative overflow-hidden">
-                  <div className="absolute inset-0 bg-slate-950/20" />
-                  <div 
-                    style={{ transform: `rotateY(${rotation3d}deg) rotateX(15deg)` }}
-                    className="w-32 h-32 border border-dashed border-cyan-400 rotate-45 flex items-center justify-center transition-transform duration-75 relative rounded"
-                  >
-                    <div className="absolute inset-4 border border-indigo-400 flex items-center justify-center">
-                      <div className="w-8 h-8 rounded-full border-2 border-pink-500 animate-ping" />
-                    </div>
-                    {/* Corner coordinates simulation */}
-                    <div className="absolute -top-1.5 -left-1.5 w-3 h-3 bg-cyan-400 rounded-full" />
-                    <div className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-brand-magenta rounded-full" />
-                    <div className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-pink-400 rounded-full" />
-                    <div className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-emerald-400 rounded-full" />
-                  </div>
-                  <div className="absolute bottom-2 left-2 text-[9px] font-mono text-slate-500 space-y-0.5">
-                    <div>Polygons: ~14.2K</div>
-                    <div>Vertices: ~8.1K</div>
-                    <div>Y-rotation: {rotation3d}°</div>
-                  </div>
+                <div className="w-full max-w-sm bg-slate-900/40 border border-slate-800/80 p-2 rounded-xl">
+                  <Wireframe3DViewer url={generatedAsset.url} objText={generatedAsset.description} />
                 </div>
               )}
 
               {/* Graphic SVG visualizer */}
               {activeModel?.type === 'graphic' && (
-                <div className="w-full max-w-[280px] h-[180px] border border-slate-800 rounded bg-[#090d16] flex items-center justify-center overflow-hidden">
-                  <iframe
-                    title="visual-graphic-renderer"
-                    src={generatedAsset.url}
-                    className="w-full h-full border-none"
-                    referrerPolicy="no-referrer"
-                  />
+                <div className="w-full max-w-sm bg-slate-900/40 border border-slate-800/80 p-2 rounded-xl">
+                  <VectorRenderingView url={generatedAsset.url} svgSource={generatedAsset.description} />
                 </div>
               )}
 
               {/* Cascade VFX Shaders simulator code */}
               {activeModel?.type === 'vfx' && (
-                <div className="w-full max-w-md space-y-4">
-                  <div className="flex gap-4">
-                    <canvas 
-                      ref={particleCanvasRef}
-                      width={220}
-                      height={140}
-                      className="border border-slate-800 rounded bg-slate-950 shrink-0"
-                    />
-                    <div className="flex flex-col justify-center space-y-3 flex-1">
-                      <div>
-                        <label className="text-[10px] font-mono text-slate-500 uppercase block mb-1">Количество частиц: {particleCount}</label>
-                        <input 
-                          type="range" 
-                          min="50" 
-                          max="400" 
-                          value={particleCount} 
-                          onChange={(e) => setParticleCount(parseInt(e.target.value))}
-                          className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[10px] font-mono text-slate-500 uppercase block mb-1">Связывание физики: {particleSpeed}x</label>
-                        <input 
-                          type="range" 
-                          min="0.5" 
-                          max="3" 
-                          step="0.1" 
-                          value={particleSpeed} 
-                          onChange={(e) => setParticleSpeed(parseFloat(e.target.value))}
-                          className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400"
-                        />
-                      </div>
-                    </div>
-                  </div>
+                <div className="w-full max-w-sm bg-slate-900/40 border border-slate-800/80 p-2 rounded-xl">
+                  <VFXParticlePreview configText={generatedAsset.description} />
                 </div>
               )}
 
               {/* Loop Synthesizer waveforms player */}
               {activeModel?.type === 'audio' && (
-                <div className="w-full max-w-[280px] bg-slate-900 border border-slate-800 rounded-lg p-5 text-center space-y-3">
-                  <div className="flex items-center justify-center gap-1.5 h-10 w-full mb-2">
-                    {/* Animated Wave Indicator bars */}
-                    {[1,2,3,4,5,6,7,8,9,10].map(i => (
-                      <div 
-                        key={i} 
-                        style={{ height: isPlayingAudio ? `${Math.floor(Math.random() * 25) + 12}px` : '3px' }}
-                        className="w-1 bg-cyan-400 rounded-full transition-all duration-300"
-                      />
-                    ))}
-                  </div>
-                  <button 
-                    onClick={toggleSynthAudio}
-                    className="px-4 py-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded font-mono text-xs text-cyan-400 flex items-center gap-1.5 mx-auto active:scale-95 transition-all cursor-pointer"
-                  >
-                    {isPlayingAudio ? (
-                      <>
-                        <Pause className="w-3.5 h-3.5" /> Остановить воспроизведение
-                      </>
-                    ) : (
-                      <>
-                        <Play className="w-3.5 h-3.5 fill-cyan-400" /> Прослушать петлю
-                      </>
-                    )}
-                  </button>
-                  <div className="text-[10px] font-mono text-slate-500">22.05 kHz Wav Export, Tile loop compliant</div>
+                <div className="w-full max-w-sm bg-slate-900/40 border border-slate-800/80 p-2 rounded-xl">
+                  <AudioGeneratorPreview url={generatedAsset.url} name={generatedAsset.name} />
                 </div>
               )}
 
               {/* Video frame render controller preview */}
               {activeModel?.type === 'video' && (
-                <div id="video-frame-clip" className="w-full max-w-[320px] bg-slate-950 border border-slate-800 rounded-lg h-[180px] relative overflow-hidden flex items-center justify-center">
-                  {/* Dynamic background scanner grid */}
-                  <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,243,255,0.03)_1px,transparent_1px)] bg-[size:100%_4px] animate-pulse pointer-events-none" />
-                  
-                  {/* Real-time wireframe animation depending on type */}
-                  <div className="z-10 flex flex-col items-center justify-center space-y-2">
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-                      <span className="text-[9px] font-mono text-red-500 uppercase tracking-widest font-bold">ПОТОК ДВИЖЕНИЙ [PLAYING]</span>
-                    </div>
-
-                    {/* Character motion bones simulation */}
-                    <div className="relative w-20 h-20 flex items-center justify-center">
-                      {/* Body core */}
-                      <div className="w-2.5 h-2.5 bg-cyan-400 rounded-full animate-bounce" />
-                      {/* Animated limb lines */}
-                      <svg className="absolute inset-0 w-full h-full stroke-cyan-400/50 stroke-2 fill-none">
-                        <path d="M 40 22 L 40 45 M 40 30 L 25 38 M 40 30 L 55 38 M 40 45 L 30 65 M 40 45 L 50 65" className="animate-pulse" />
-                        <circle cx="40" cy="18" r="5" stroke="#00e1ff" className="animate-bounce" />
-                      </svg>
-                      {/* Interactive face tracker points */}
-                      <div className="absolute top-1 w-6 h-6 rounded-full border border-dashed border-pink-500/40 animate-spin" />
-                    </div>
-
-                    <div className="bg-slate-900/90 px-2.5 py-1 rounded border border-slate-800 text-[10px] font-mono text-cyan-400">
-                      {activeModel.name} • Стабильный захват костей NPC
-                    </div>
-                  </div>
-
-                  <span className="absolute bottom-2.5 right-2.5 bg-slate-950/80 font-mono text-[9px] text-slate-500 px-1.5 py-0.5 border border-slate-850 rounded">
-                    00:00:04s [60 FPS]
-                  </span>
+                <div className="w-full max-w-sm bg-slate-900/40 border border-slate-800/80 p-2 rounded-xl">
+                  <BoneMotionPreview />
                 </div>
               )}
 

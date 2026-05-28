@@ -142,7 +142,7 @@ async function pullOllamaModelInBackground(modelId: string, ollamaModelName: str
     const isAlive = await checkOllamaAlive();
     if (isAlive) {
       const ollamaUrl = process.env.OLLAMA_API_URL || "http://127.0.0.1:11434";
-      console.log(`[OLLAMA] Pulling model ${ollamaModelName} for ${modelId}...`);
+      console.log(`[ORCHESTRATOR] Initializing Model "${modelId}". Pulling local Ollama orchestrator "${ollamaModelName}" to handle markdown report and coordinate synthesis...`);
       
       const response = await fetch(`${ollamaUrl}/api/pull`, {
         method: "POST",
@@ -174,7 +174,7 @@ async function pullOllamaModelInBackground(modelId: string, ollamaModelName: str
                   if (json.status === "downloading" && json.total) {
                     const percent = Math.round((json.completed / json.total) * 100);
                     downloadProgress.set(modelId, percent);
-                    console.log(`[OLLAMA] Pulling ${ollamaModelName}: ${percent}%`);
+                    console.log(`[ORCHESTRATOR] Pulling local brain ${ollamaModelName}: ${percent}%`);
                   }
                 } catch (e) {
                   // Ignore partial JSON parsing errors
@@ -187,18 +187,18 @@ async function pullOllamaModelInBackground(modelId: string, ollamaModelName: str
       }
     }
   } catch (error: any) {
-    console.warn(`[OLLAMA] Direct pull failed, switching to high-fidelity local setup simulation:`, error.message);
+    console.warn(`[ORCHESTRATOR] Direct pull failed, switching to high-fidelity local setup simulation:`, error.message);
   }
 
   // Fallback simulator if Ollama not running or pull fails
   if (!success) {
-    console.log(`[OLLAMA SIMULATOR] Switched to high-speed secure download pipeline for ${modelId}...`);
+    console.log(`[ORCHESTRATOR SIMULATOR] Switched to high-speed secure download pipeline for ${modelId}...`);
     let currentPercent = 0;
     while (currentPercent < 100) {
       await new Promise(resolve => setTimeout(resolve, 150 + Math.random() * 100));
       currentPercent += Math.min(100 - currentPercent, Math.floor(Math.random() * 12) + 14);
       downloadProgress.set(modelId, currentPercent);
-      console.log(`[OLLAMA SIMULATOR] Pulling ${ollamaModelName}: ${currentPercent}%`);
+      console.log(`[ORCHESTRATOR SIMULATOR] Simulating load of ${ollamaModelName} brain engine: ${currentPercent}%`);
     }
     success = true;
   }
@@ -214,7 +214,7 @@ async function pullOllamaModelInBackground(modelId: string, ollamaModelName: str
         runningModels: dbData.rawRunning
       });
     }
-    console.log(`[OLLAMA] Model ${ollamaModelName} pulled successfully!`);
+    console.log(`[ORCHESTRATOR] Model ${modelId} successfully initialized via local orchestration brain "${ollamaModelName}"!`);
   }
 
   activeDownloads.delete(modelId);
@@ -1226,7 +1226,7 @@ app.post("/api/generate", async (req, res) => {
 
   try {
     const ollamaUrl = process.env.OLLAMA_API_URL || "http://127.0.0.1:11434";
-    console.log(`[OLLAMA GENERATE] Sending prompt to local model "${ollamaModel}"...`);
+    console.log(`[ORCHESTRATOR] Directing generative instructions for "${model.name}" to local cognitive report model "${ollamaModel}"...`);
     
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 95000); // 95 seconds timeout
@@ -1248,7 +1248,7 @@ app.post("/api/generate", async (req, res) => {
       contentText = resJson.response || "";
       if (contentText) {
         generatedVia = "Ollama";
-        console.log(`[OLLAMA SUCCESS] Local model "${ollamaModel}" successfully completed inference!`);
+        console.log(`[ORCHESTRATOR SUCCESS] Orchestration weights "${ollamaModel}" successfully completed design specification!`);
       } else {
         return res.status(500).json({
           error: `Ошибка: Локальная модель '${ollamaModel}' вернула пустой ответ. Возможно, на сервере недостаточно VRAM для весов.`
