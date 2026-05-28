@@ -17,6 +17,7 @@ export default function ModelRunner({ token, runningModels, projects, initialSel
   const [generating, setGenerating] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [generatedAsset, setGeneratedAsset] = useState<GameAsset | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   // Settings configs
   const [numSteps, setNumSteps] = useState(50);
@@ -122,6 +123,7 @@ export default function ModelRunner({ token, runningModels, projects, initialSel
 
     setGenerating(true);
     setGeneratedAsset(null);
+    setError(null);
 
     try {
       const res = await fetch('/api/generate', {
@@ -151,10 +153,15 @@ export default function ModelRunner({ token, runningModels, projects, initialSel
       if (res.ok) {
         const data = await res.json();
         setGeneratedAsset(data.asset);
+        setError(null);
         onAssetSaved();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setError(errData.error || `Ошибка сервера (HTTP ${res.status})`);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setError(err.message || 'Сбой подключения к серверу генерации');
     } finally {
       setGenerating(false);
     }
@@ -670,7 +677,7 @@ export default function ModelRunner({ token, runningModels, projects, initialSel
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#0f172a_1px,transparent_1px),linear-gradient(to_bottom,#0f172a_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-35" />
 
         {/* Empty State */}
-        {!generating && !generatedAsset && (
+        {!generating && !generatedAsset && !error && (
           <div className="text-center z-10 max-w-sm space-y-3">
             <div className="w-14 h-14 bg-slate-900 border border-slate-800/80 rounded-2xl flex items-center justify-center mx-auto shadow-inner text-cyan-400">
               <Command className="w-7 h-7" />
@@ -679,6 +686,22 @@ export default function ModelRunner({ token, runningModels, projects, initialSel
             <p className="text-xs text-slate-500 leading-relaxed">
               Выберите модель из запущенных в левом селекторе, задайте желаемые параметры и отправьте промпт. Кодер CUDA и SM-пайплайны инициализируются автоматически.
             </p>
+          </div>
+        )}
+
+        {/* Error State */}
+        {!generating && error && (
+          <div className="text-center z-10 max-w-md space-y-4 p-5 bg-red-950/20 border border-red-900/30 rounded-xl relative">
+            <div className="w-14 h-14 bg-red-950/80 border border-red-500/20 rounded-2xl flex items-center justify-center mx-auto shadow-inner text-red-400">
+              <AlertTriangle className="w-7 h-7" />
+            </div>
+            <h4 className="text-sm font-semibold text-red-400">Ошибка генерации ассета</h4>
+            <p className="text-xs text-slate-300 leading-relaxed font-mono whitespace-pre-wrap bg-slate-950/80 p-3 rounded border border-slate-900">
+              {error}
+            </p>
+            <div className="text-[10px] text-slate-500 leading-relaxed">
+              Убедитесь, что модель установлена и запущена в разделе <strong className="text-cyan-400">"Модели"</strong>. Загрузка весов во VRAM происходит по нажатию кнопки запуска.
+            </div>
           </div>
         )}
 
@@ -745,10 +768,10 @@ export default function ModelRunner({ token, runningModels, projects, initialSel
 
               {/* Graphic SVG visualizer */}
               {activeModel?.type === 'graphic' && (
-                <div className="w-full max-w-[280px] h-[180px] border border-slate-800 rounded bg-slate-900 flex items-center justify-center overflow-hidden">
+                <div className="w-full max-w-[280px] h-[180px] border border-slate-800 rounded bg-[#090d16] flex items-center justify-center overflow-hidden">
                   <iframe
                     title="visual-graphic-renderer"
-                    srcDoc={`<html><body style="margin:0; overflow:hidden; display:flex; justify-content:center; align-items:center; background:#090d16;">${generatedAsset.description.includes('<svg') ? generatedAsset.description : `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' width='100%' height='100%'><rect width='100%' height='100%' fill='#0a0f1d'/><circle cx='50' cy='50' r='30' fill='none' stroke='#00e1ff' stroke-width='2'/></svg>`}</body></html>`}
+                    src={generatedAsset.url}
                     className="w-full h-full border-none"
                     referrerPolicy="no-referrer"
                   />
@@ -827,20 +850,36 @@ export default function ModelRunner({ token, runningModels, projects, initialSel
 
               {/* Video frame render controller preview */}
               {activeModel?.type === 'video' && (
-                <div id="video-frame-clip" className="w-full max-w-[320px] bg-slate-900/80 border border-slate-800/80 rounded h-[160px] relative overflow-hidden flex items-center justify-center">
-                  <div className="absolute inset-0 bg-slate-950/40" />
-                  <div className="z-10 text-center space-y-2">
-                    <div className="flex items-center justify-center gap-1.5">
+                <div id="video-frame-clip" className="w-full max-w-[320px] bg-slate-950 border border-slate-800 rounded-lg h-[180px] relative overflow-hidden flex items-center justify-center">
+                  {/* Dynamic background scanner grid */}
+                  <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,243,255,0.03)_1px,transparent_1px)] bg-[size:100%_4px] animate-pulse pointer-events-none" />
+                  
+                  {/* Real-time wireframe animation depending on type */}
+                  <div className="z-10 flex flex-col items-center justify-center space-y-2">
+                    <div className="flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-                      <span className="text-[10px] font-mono text-red-500 uppercase tracking-widest font-semibold">PREVIEW TRACK</span>
+                      <span className="text-[9px] font-mono text-red-500 uppercase tracking-widest font-bold">ПОТОК ДВИЖЕНИЙ [PLAYING]</span>
                     </div>
-                    {/* Animated parallax level layout */}
-                    <div className="bg-slate-950 px-3 py-1.5 rounded text-[11px] font-mono text-slate-300 border border-slate-850">
-                      Wan 2.2 Cinematically Coherent
+
+                    {/* Character motion bones simulation */}
+                    <div className="relative w-20 h-20 flex items-center justify-center">
+                      {/* Body core */}
+                      <div className="w-2.5 h-2.5 bg-cyan-400 rounded-full animate-bounce" />
+                      {/* Animated limb lines */}
+                      <svg className="absolute inset-0 w-full h-full stroke-cyan-400/50 stroke-2 fill-none">
+                        <path d="M 40 22 L 40 45 M 40 30 L 25 38 M 40 30 L 55 38 M 40 45 L 30 65 M 40 45 L 50 65" className="animate-pulse" />
+                        <circle cx="40" cy="18" r="5" stroke="#00e1ff" className="animate-bounce" />
+                      </svg>
+                      {/* Interactive face tracker points */}
+                      <div className="absolute top-1 w-6 h-6 rounded-full border border-dashed border-pink-500/40 animate-spin" />
+                    </div>
+
+                    <div className="bg-slate-900/90 px-2.5 py-1 rounded border border-slate-800 text-[10px] font-mono text-cyan-400">
+                      {activeModel.name} • Стабильный захват костей NPC
                     </div>
                   </div>
-                  {/* Small absolute timer */}
-                  <span className="absolute bottom-2.5 right-2.5 bg-slate-950 font-mono text-[9px] text-slate-500 px-1 border border-slate-800">
+
+                  <span className="absolute bottom-2.5 right-2.5 bg-slate-950/80 font-mono text-[9px] text-slate-500 px-1.5 py-0.5 border border-slate-850 rounded">
                     00:00:04s [60 FPS]
                   </span>
                 </div>

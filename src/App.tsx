@@ -76,6 +76,40 @@ export default function App() {
     }
   }, [token]);
 
+  useEffect(() => {
+    if (!token) return;
+
+    const anyInstalling = models.some(m => m.installStatus === 'installing') || installingIds.size > 0;
+
+    if (anyInstalling) {
+      const interval = setInterval(async () => {
+        try {
+          const response = await fetch('/api/models', {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (response.ok) {
+            const freshModels = await response.json();
+            setModels(freshModels);
+            
+            setInstallingIds(prev => {
+              const next = new Set(prev);
+              freshModels.forEach((m: any) => {
+                if (m.installStatus === 'installed' || m.installStatus === 'not_installed') {
+                  next.delete(m.id);
+                }
+              });
+              return next;
+            });
+          }
+        } catch (e) {
+          console.warn("Progress update failed", e);
+        }
+      }, 2500);
+
+      return () => clearInterval(interval);
+    }
+  }, [token, models, installingIds]);
+
   // Auth form submissions
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -119,10 +153,13 @@ export default function App() {
     const isInstalled = currentStatus === 'installed';
     const endpoint = isInstalled ? '/api/models/uninstall' : '/api/models/install';
     
-    // Simulate immediate progress
     setInstallingIds(prev => {
       const copy = new Set(prev);
-      copy.add(modelId);
+      if (isInstalled) {
+        copy.delete(modelId);
+      } else {
+        copy.add(modelId);
+      }
       return copy;
     });
 
@@ -137,15 +174,7 @@ export default function App() {
       });
 
       if (res.ok) {
-        // Soft artificial latency to make installer progress look incredible
-        setTimeout(async () => {
-          setInstallingIds(prev => {
-            const copy = new Set(prev);
-            copy.delete(modelId);
-            return copy;
-          });
-          await loadBackendData();
-        }, 1200);
+        await loadBackendData();
       }
     } catch {
       setInstallingIds(prev => {
@@ -362,7 +391,7 @@ export default function App() {
                 {/* Main 15 Neural networks status Checklist cards elements */}
                 <div id="models-checklist-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                   {models.map(model => {
-                    const isInstalling = installingIds.has(model.id);
+                    const isInstalling = installingIds.has(model.id) || model.installStatus === 'installing';
                     const isInstalled = model.installStatus === 'installed';
                     const isRunning = model.runStatus === 'running';
 
@@ -386,7 +415,7 @@ export default function App() {
                             {/* Detailed status Badge */}
                             {isInstalling ? (
                               <span className="px-2 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-500/20 text-[9px] font-mono font-semibold animate-pulse flex items-center gap-1">
-                                <RotateCw className="w-2.5 h-2.5 animate-spin" /> Калибровка...
+                                <RotateCw className="w-2.5 h-2.5 animate-spin" /> Загрузка {model.progress ? `${model.progress}%` : "0%"}...
                               </span>
                             ) : isRunning ? (
                               <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-500/20 text-[9px] font-mono font-semibold flex items-center gap-1">

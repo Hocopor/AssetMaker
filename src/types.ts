@@ -33,6 +33,7 @@ export interface ModelDetail {
   tags: string[];
   installStatus: ModelInstallStatus;
   runStatus: ModelRunStatus;
+  progress?: number;
   supportedInputs: string[]; // e.g. ['text', 'image', 'video', 'audio', 'mesh3d']
 }
 
